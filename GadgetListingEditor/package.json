@@ -1,6 +1,6 @@
 {
   "name": "gadget-listing-editor",
-  "version": "4.17.dev",
+  "version": "4.18.0",
   "scripts": {
     "dev": "node makeHtml.js && npx http-server dist -p 9999",
     "start": "npx tsc && npm test && rollup -c",

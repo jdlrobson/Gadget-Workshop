@@ -26,8 +26,23 @@ describe( 'saveForm', () => {
 	} );
 	it( 'requires handling in event of captcha', () => {
         window.__save_debug = -2;
-        return saveForm( 'edit summary', true, 0, null, null, dialog ).then( null, () => {
+        return saveForm( 'edit summary', true, 0 ).then( null, () => {
             expect( window.alert ).not.toBeCalled();
+        } );
+	} );
+	it( 'merges CAPTCHA submission data into the edit payload', () => {
+        window.__save_debug = undefined;
+        let capturedPayload;
+        class Api {
+            postWithToken( type, payload ) {
+                capturedPayload = payload;
+                return Promise.resolve( { edit: { result: 'Success' } } );
+            }
+        }
+        mw.Api = Api;
+        return saveForm( 'edit summary', true, 0, { captchaid: '1', captchaword: 'abc' } ).then( () => {
+            expect( capturedPayload.captchaid ).toBe( '1' );
+            expect( capturedPayload.captchaword ).toBe( 'abc' );
         } );
 	} );
 	it( 'alerts if save failed due to spam blacklist', () => {

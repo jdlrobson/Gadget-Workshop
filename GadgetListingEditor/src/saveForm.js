@@ -44,11 +44,12 @@ const abortableResolve = ( data ) => {
  * @param {string} summary
  * @param {boolean} minor
  * @param {number} sectionNumber
- * @param {string} cid
- * @param {string} answer
+ * @param {CaptchaSubmissionData} [captchaData] data from
+ *   mw.libs.confirmEdit.CaptchaWidget#getCaptchaDataForSubmission, omitted on the
+ *   first save attempt before any CAPTCHA has been requested
  * @return {AbortableJQueryDeferred<Object>}
  */
-const saveForm = function(summary, minor, sectionNumber, cid, answer) {
+const saveForm = function(summary, minor, sectionNumber, captchaData) {
     const { EDITOR_TAG } = getConfig();
     var editPayload = {
         action: "edit",
@@ -56,10 +57,11 @@ const saveForm = function(summary, minor, sectionNumber, cid, answer) {
         tags: EDITOR_TAG,
         section: sectionNumber,
         text: getSectionText(),
-        summary,
-        captchaid: cid,
-        captchaword: answer
+        summary
     };
+    if ( captchaData ) {
+        Object.assign( editPayload, captchaData );
+    }
     // Don't send editor tag if not present
     if ( !EDITOR_TAG ) {
         delete editPayload.tags;
@@ -102,8 +104,7 @@ const saveForm = function(summary, minor, sectionNumber, cid, answer) {
                     args: [
                     summary,
                     minor,
-                    sectionNumber,
-                    data.edit.captcha.id
+                    sectionNumber
                 ]
             } );
         } else {

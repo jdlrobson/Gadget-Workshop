@@ -54,7 +54,7 @@ const formToText = function(mode, listingTemplateWikiSyntax, listingTemplateAsMa
         summary += ` - ${$(EDITOR_SUMMARY_SELECTOR).val()}`;
     }
     var minor = $(EDITOR_MINOR_EDIT_SELECTOR).is(':checked') ? true : false;
-    return saveForm(summary, minor, sectionNumber, '', '');
+    return saveForm(summary, minor, sectionNumber);
 };
 
 module.exports = formToText;

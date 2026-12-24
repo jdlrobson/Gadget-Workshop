@@ -61,7 +61,8 @@ const savePayload = ( editPayload ) => {
                 edit: {
                     captcha: {
                         id: 1,
-                        url: 'foo.gif'
+                        url: 'foo.gif',
+                        type: 'image'
                     }
                 }
             } );

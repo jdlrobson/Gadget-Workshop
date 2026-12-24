@@ -1,6 +1,9 @@
-const { CdxDialog, CdxTextInput, CdxMessage, CdxButton, CdxProgressBar } = require( '@wikimedia/codex' );
-const { defineComponent, ref, onMounted } = require( 'vue' );
+const { CdxDialog, CdxMessage, CdxButton, CdxProgressBar } = require( '@wikimedia/codex' );
+const { defineComponent, ref, onMounted, nextTick } = require( 'vue' );
 const { translate } = require( '../translate.js' );
+
+// Used for interfaceName in mw.libs.confirmEdit.CaptchaWidget, which uses it for analytics.
+const CAPTCHA_INTERFACE_NAME = 'listingeditor';
 
 module.exports = defineComponent( {
     name: 'ListingEditorDialog',
@@ -8,7 +11,6 @@ module.exports = defineComponent( {
         CdxProgressBar,
         CdxDialog,
         CdxMessage,
-        CdxTextInput,
         CdxButton
     },
     template: `<cdx-dialog
@@ -20,16 +22,13 @@ module.exports = defineComponent( {
 @update:open="closeAction"
 >
 <div v-if="saveInProgress" id="progress-dialog">
-    <div v-if="captchaRequested">
-        <div id="captcha-dialog">
-            <strong>{{ $translate( 'enterCaptcha' ) }}</strong>
-            <p>{{ $translate( 'externalLinks' ) }}</p>
-            <img class="fancycaptcha-image" :src="captchaRequested">
-            <cdx-text-input id="input-captcha" v-model="captcha"></cdx-text-input>
-            <cdx-button @click="onCaptchaSubmit">{{ $translate( 'submit' ) }}</cdx-button>
-        </div>
+    <div v-show="captchaRequested" id="captcha-dialog">
+        <strong>{{ $translate( 'enterCaptcha' ) }}</strong>
+        <p>{{ $translate( 'externalLinks' ) }}</p>
+        <div ref="captchaContainer"></div>
+        <cdx-button @click="onCaptchaSubmit">{{ $translate( 'submit' ) }}</cdx-button>
     </div>
-    <div v-else>
+    <div v-show="!captchaRequested">
         <cdx-progress-bar
             :aria-label="$translate( 'saving' )"></cdx-progress-bar>
         {{ $translate( 'saving' ) }}
@@ -108,8 +107,17 @@ module.exports = defineComponent( {
     } ) {
         /** @type {Vue.Ref<AbortableJQueryDeferred<any>|null>} */
         const activeXhr = ref( null );
-        const captchaRequested = ref( '' );
-        const captcha = ref( '' );
+        const captchaRequested = ref( false );
+        /** @type {Vue.Ref<HTMLElement|null>} */
+        const captchaContainer = ref( null );
+        /**
+         * Lazily created. Reused across CAPTCHA failures within a single save attempt
+         * so hCaptcha's single-use token flow and FancyCaptcha's image/id state can be
+         * tracked by the one widget instance.
+         *
+         * @type {CaptchaWidget|null}
+         */
+        let captchaWidget = null;
         const saveInProgress = ref( false );
         const defaultAction = {
             label: 'Cancel'
@@ -119,11 +127,47 @@ module.exports = defineComponent( {
             isOpen.value = false;
             saveInProgress.value = false;
         };
+        const getCaptchaWidget = () => {
+            if ( !captchaWidget ) {
+                captchaWidget = new mw.libs.confirmEdit.CaptchaWidget( {
+                    container: /** @type {Element} */ ( captchaContainer.value ),
+                    interfaceName: CAPTCHA_INTERFACE_NAME
+                } );
+            }
+            return captchaWidget;
+        };
         /**
-         * @param {string} url
+         * @param {Object} [captchaData] edit.captcha from the API response, or
+         *   omitted to hide the CAPTCHA pane while a save attempt is in flight
+         * @return {Promise<void>}
          */
-        const setCaptcha = ( url ) => {
-            captchaRequested.value = url;
+        const setCaptcha = ( captchaData ) => {
+            if ( !captchaData ) {
+                captchaRequested.value = false;
+                // Reset any single-use hCaptcha token so a later CAPTCHA re-request
+                // (e.g. a stricter challenge) gets a fresh one.
+                return captchaWidget ? captchaWidget.updateForFailure().then( () => {} ) : Promise.resolve();
+            }
+            return Promise.resolve( mw.loader.using( 'ext.confirmEdit.CaptchaWidget' ) ).then( () => {
+                captchaRequested.value = true;
+                return nextTick();
+            } ).then( () => {
+                const widget = getCaptchaWidget();
+                return widget.updateForFailure( captchaData ).then( ( shouldResubmit ) => {
+                    const renderPromise = widget.captchaRendered ?
+                        Promise.resolve() : widget.renderCaptcha();
+                    return renderPromise.then( () => shouldResubmit );
+                } );
+            } ).then( ( shouldResubmit ) => {
+                if ( shouldResubmit ) {
+                    triggerCaptchaSubmit();
+                }
+            } ).catch( ( /** @type {Error} */ error ) => {
+                // e.g. the hCaptcha SDK failed to load after retrying
+                alert( error.message || error );
+                captchaRequested.value = false;
+                saveInProgress.value = false;
+            } );
         };
         /** @type {Vue.Ref<HTMLElement|null>} */
         const targetElement = ref( null );
@@ -175,6 +219,18 @@ module.exports = defineComponent( {
             }, setCaptcha );
             activeXhr.value = xhr;
         };
+        // Shared by the "submit" button click and by setCaptcha's auto-resubmit
+        // (triggered when the CAPTCHA widget reports the failure was just the
+        // server asking for a stricter challenge to be re-solved).
+        const triggerCaptchaSubmit = () => {
+            getCaptchaWidget().getCaptchaDataForSubmission().then( ( captchaData ) => {
+                onCaptchaSubmit( captchaData, setCaptcha, closeAction );
+            } ).catch( ( /** @type {Error} */ error ) => {
+                // e.g. the user closed the hCaptcha challenge without solving it;
+                // leave the CAPTCHA pane up so they can try submitting again
+                alert( error.message || error );
+            } );
+        };
         const closeAction = () => {
             if ( saveInProgress.value && activeXhr.value ) {
                 if ( activeXhr.value.abort ) {
@@ -199,11 +255,9 @@ module.exports = defineComponent( {
             captureInitialValues();
         });
         return {
-            captcha,
-            onCaptchaSubmit: () => {
-                onCaptchaSubmit( captcha.value, setCaptcha, closeAction );
-            },
+            onCaptchaSubmit: triggerCaptchaSubmit,
             captchaRequested,
+            captchaContainer,
             saveInProgress,
             title,
             dialogClass,

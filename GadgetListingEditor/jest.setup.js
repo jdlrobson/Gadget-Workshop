@@ -32,6 +32,12 @@ global.mw.loader.require = ( name ) => {
             return {};
     }
 };
+global.mw.loader.using = () => Promise.resolve();
+global.mw.libs = {
+    confirmEdit: {
+        CaptchaWidget: require( './tests/src/helpers/MockCaptchaWidget.js' )
+    }
+};
 const { init } = require( './src/translate' );
 const { loadConfig } = require( './src/Config.js' );
 init( require( './src/i18n/en' ) );

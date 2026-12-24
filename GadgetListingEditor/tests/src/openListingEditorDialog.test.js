@@ -33,10 +33,25 @@ describe('openListingEditorDialog', () => {
                 }
             }
         });
-        expect(setCaptcha).toHaveBeenCalledWith( 'captchaurl://' );
+        expect(setCaptcha).toHaveBeenCalledWith( { url: 'captchaurl://' } );
         captchaFn({});
         expect(reset).toHaveBeenCalled();
     });
+    test('onCaptchaSubmit hides the CAPTCHA pane while resubmitting', () => {
+        const app = openListingEditorDialog('add', null, null, 'see', {
+            telephoneCodes: [ '+1' ],
+            NATL_CURRENCY: [ '$' ]
+        });
+        const setCaptcha = jest.fn();
+        const closeAction = jest.fn();
+        // a prior CAPTCHA failure is required to populate the saved save-args
+        app.test.handleCaptchaError( setCaptcha, jest.fn() )({
+            edit: { captcha: { url: 'captchaurl://' } },
+            args: [ 'edit summary', false, 0 ]
+        });
+        app.test.onCaptchaSubmit( { captchaid: '1', captchaword: 'abc' }, setCaptcha, closeAction );
+        expect( setCaptcha ).toHaveBeenCalledWith( null );
+    } );
     test('handles submit', () => {
         const app = openListingEditorDialog('add', null, null, 'see', {
             telephoneCodes: [ '+1' ],

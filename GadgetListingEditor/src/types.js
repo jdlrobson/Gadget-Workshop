@@ -177,11 +177,26 @@
 /**
  * @typedef {Object} MwApiEditObjResponse
  * @property {string} result
- * @property {Object} [captcha]
- * @property {string} captcha.id
- * @property {string} captcha.url
+ * @property {Object} [captcha] matches the shape expected by
+ *   mw.libs.confirmEdit.CaptchaWidget#updateForFailure
+ * @property {string} [captcha.type] e.g. "image", "hcaptcha", "simple", "question"
+ * @property {string} [captcha.id]
+ * @property {string} [captcha.url] FancyCaptcha image URL
+ * @property {string} [captcha.key] hCaptcha site key
+ * @property {string} [captcha.error] e.g. "forceshowcaptcha"
+ * @property {string} [captcha.mime]
+ * @property {string} [captcha.question]
  * @property {boolean} [nochange]
  * @property {string} [spamblacklist]
+ */
+/**
+ * The data returned by mw.libs.confirmEdit.CaptchaWidget#getCaptchaDataForSubmission,
+ * merged into the edit API request.
+ *
+ * @typedef {Object} CaptchaSubmissionData
+ * @property {string} captchaid
+ * @property {string} captchaword
+ * @property {boolean} [wgConfirmEditForceShowCaptcha]
  */
 /**
  * @typedef {Object} MwApiEditResponse

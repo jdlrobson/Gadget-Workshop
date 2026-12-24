@@ -103,5 +103,40 @@ describe( 'ListingEditorDialog', () => {
         expect(wrapper.findAll( '#progress-dialog' ).length).toBe(1);
         expect(wrapper.findAll( '.submitButton' ).length).toBe(0);
     });
+
+    const flushPromises = () => new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+
+    it('renders the CAPTCHA widget and submits its data', async () => {
+        const onCaptchaSubmit = jest.fn();
+        const onSubmit = jest.fn( ( closeDialog, reset, setCaptcha ) => {
+            setCaptcha( { type: 'hcaptcha', key: 'sitekey' } );
+        } );
+        const wrapper = mount(ListingEditorDialog, {
+            props: {
+                renderInPlace: true,
+                title: 'Nottingham Castle',
+                onSubmit,
+                onCaptchaSubmit
+            },
+            global: {
+                plugins: [ translatePlugin ],
+                directives: {
+                    'translate-html': translateDirective
+                }
+            }
+        } );
+        wrapper.find( '.submitButton' ).trigger( 'click' );
+        await flushPromises();
+        await nextTick();
+        expect( wrapper.find( '#captcha-dialog' ).isVisible() ).toBe( true );
+
+        wrapper.find( '#captcha-dialog button' ).trigger( 'click' );
+        await flushPromises();
+        expect( onCaptchaSubmit ).toHaveBeenCalledWith(
+            { captchaid: '', captchaword: 'mock-captcha-response' },
+            expect.any( Function ),
+            expect.any( Function )
+        );
+    } );
 } );
 

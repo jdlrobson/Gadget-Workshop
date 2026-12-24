@@ -62,7 +62,7 @@ var openListingEditorDialog = function(mode, sectionNumber, listingIndex, listin
     const dialogTitleSuffix = window.__USE_LISTING_EDITOR_BETA__ ? 'Beta' : '';
 
     /**
-     * @type {string[]|null}
+     * @type {[string, boolean, number]|null}
      */
     let captchaSaveArgs;
 
@@ -75,12 +75,12 @@ var openListingEditorDialog = function(mode, sectionNumber, listingIndex, listin
         /**
          * @param {Object} options
          * @param {MwApiEditObjResponse} options.edit
-         * @param {string[]} options.args
+         * @param {[string, boolean, number]} options.args
          */
         return ( { edit, args } ) => {
             if ( edit && edit.captcha ) {
                 captchaSaveArgs = args;
-                setCaptcha( edit.captcha.url );
+                setCaptcha( edit.captcha );
             } else {
                 reset();
             }
@@ -88,18 +88,19 @@ var openListingEditorDialog = function(mode, sectionNumber, listingIndex, listin
     };
 
    /**
-    * @param {string} captchaValue
+    * @param {CaptchaSubmissionData} captchaData
      * @param {Function} setCaptcha
      * @param {Function} closeAction
      */
-    const onCaptchaSubmit = ( captchaValue, setCaptcha, closeAction ) => {
+    const onCaptchaSubmit = ( captchaData, setCaptcha, closeAction ) => {
         if ( captchaSaveArgs ) {
-            captchaSaveArgs.push(
-                captchaValue
-            );
-            setCaptcha( '' );
+            /** @type {[string, boolean, number, CaptchaSubmissionData]} */
+            const args = [ ...captchaSaveArgs, captchaData ];
+            // hide the CAPTCHA pane and show the generic "saving" spinner
+            // while this attempt is in flight
+            setCaptcha( null );
             // @ts-ignore argument
-            saveForm.apply( null, captchaSaveArgs ).then( () => {
+            saveForm.apply( null, args ).then( () => {
                 captchaSaveArgs = null;
                 closeAction();
             }, handleCaptchaError( setCaptcha, closeAction ) );

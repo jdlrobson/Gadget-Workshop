@@ -5,8 +5,44 @@ import '@wikimedia/types-wikimedia';
 // foreign wiki, so type it as a constructor taking the foreign API URL and
 // returning an mw.Api-compatible instance.
 declare global {
+  // mw.libs.confirmEdit.CaptchaWidget (from the ConfirmEdit extension's
+  // ext.confirmEdit.CaptchaWidget module) is not covered by
+  // @wikimedia/types-wikimedia. It renders a CAPTCHA (FancyCaptcha, hCaptcha,
+  // or question-based) into a container element and returns the data needed
+  // to submit it alongside an edit API request. See
+  // https://www.mediawiki.org/wiki/Product_Safety_and_Integrity/hCaptcha
+  interface CaptchaWidgetConfig {
+    container: Element | string;
+    type?: string;
+    interfaceName?: string;
+    showLoadingIndicator?: boolean;
+  }
+
+  interface CaptchaWidget {
+    config: CaptchaWidgetConfig;
+    captchaRendered: boolean;
+    renderCaptcha(): Promise<void>;
+    getCaptchaDataForSubmission(): Promise<CaptchaSubmissionData>;
+    // captchaData is the `captcha` object from an edit API error response;
+    // omit it to reset the widget after a non-CAPTCHA failure.
+    updateForFailure( captchaData?: Record<string, any> ): Promise<boolean>;
+    getInputField(): HTMLDivElement | null;
+  }
+
+  interface CaptchaWidgetConstructor {
+    new( config: CaptchaWidgetConfig ): CaptchaWidget;
+    static: {
+      captchaNeededForEdit(): false | string;
+    };
+  }
+
   interface MediaWiki {
     ForeignApi: new ( url: string, options?: Object ) => MwApi;
+    libs: {
+      confirmEdit: {
+        CaptchaWidget: CaptchaWidgetConstructor;
+      };
+    };
   }
 
   // mw.Api#ajax (from the mediawiki.api module) issues a raw request to

@@ -1,4 +1,4 @@
-const fixupFormValues = require( '../../src/fixupFormValues.js' );
+const { fixupFormValues, fixupUrl } = require( '../../src/fixupFormValues.js' );
 const { extendConfig } = require( '../../src/Config.js' );
 
 describe( 'fixupFormValues', () => {
@@ -6,11 +6,10 @@ describe( 'fixupFormValues', () => {
 		$('<div id="input-content">' ).appendTo(document.body);
 		$('<div id="input-lat">' ).appendTo(document.body);
 		$('<div id="input-long">' ).appendTo(document.body);
-		$('<div id="input-url">' ).appendTo(document.body);
 	};
 
 	beforeEach(() => {
-		$('#input-lat,#input-long,#input-content,#input-url').remove();
+		$('#input-lat,#input-long,#input-content').remove();
 		window.alert = jest.fn();
 	});
 
@@ -68,7 +67,6 @@ describe( 'fixupFormValues', () => {
 
 		$('#input-lat').val( '0.1' );
 		$('#input-long').val( '0.2' );
-		$('#input-url').val( 'https://wikivoyage.org' );
 		$('#input-content').val( 'Foo\nReplace' );
 		const validated = fixupFormValues();
 		expect( validated ).toBe( true );
@@ -84,7 +82,6 @@ describe( 'fixupFormValues', () => {
 
 		$('#input-lat').val( '0.1' );
 		$('#input-long').val( '0.2' );
-		$('#input-url').val( 'https://wikivoyage.org' );
 		$('#input-content').val( 'Text without full stop' );
 		const validated = fixupFormValues();
 		expect( validated ).toBe( true );
@@ -120,5 +117,11 @@ describe( 'fixupFormValues', () => {
 		fixupFormValues( [] );
 		expect( $('#input-lat').val() ).toBe( '2' );
 		expect( $('#input-long').val() ).toBe( '-122.43' );
+	} );
+
+	it( 'fixes URLS', () => {
+		expect( fixupUrl( 'www.wikivoyage.org' ) ).toBe(  'https://www.wikivoyage.org' );
+		expect( fixupUrl( 'https://www.wikivoyage.org' ) ).toBe(  'https://www.wikivoyage.org'  );
+		expect( fixupUrl( 'http://www.wikivoyage.org' ) ).toBe(  'http://www.wikivoyage.org'  );
 	} );
 } );

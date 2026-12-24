@@ -12,6 +12,7 @@ const isRTLString = require( '../isRTLString' );
 const initStringFormFields = require( '../initStringFormFields.js' );
 const asyncGetColor = require('../asyncGetColor.js');
 const { getConfig } = require( '../Config.js' );
+const { fixupUrl } = require( '../fixupFormValues.js' );
 
 /**
  * Generate the form UI for the listing editor. If editing an existing
@@ -284,6 +285,8 @@ module.exports = defineComponent( {
                 </div>
                 <div><cdx-text-input class="editor-fullwidth" id="input-url"
                     :placeholder="$translate('placeholder-url' )"
+                    @blur="onUrlBlur"
+                    v-model="currentUrl"
                     :modelValue="url"></cdx-text-input></div>
             </div>
             <div v-for="field in customFields" :key="field.name" class="editor-row">
@@ -429,6 +432,8 @@ module.exports = defineComponent( {
         const shouldUpdateTimestamp = ref( mode === MODE_ADD );
         const lastEditTimestamp = computed( () => shouldUpdateTimestamp.value ? nowTimestamp : lastedit );
         /** @type {Vue.Ref<string>} */
+        const currentUrl = ref( url || '' );
+        /** @type {Vue.Ref<string>} */
         const currentAltName = ref( aka );
         const currentAddress = ref( address );
         const currentListingName = ref( listingName );
@@ -484,7 +489,7 @@ module.exports = defineComponent( {
             tollfree,
             phone,
             directions,
-            url,
+            url: currentUrl.value,
             type: currentListingType.value,
             lastedit: lastEditTimestamp.value,
             lat: currentLat.value,
@@ -528,6 +533,10 @@ module.exports = defineComponent( {
         const onListingUpdate = () => {
             emit( 'updated:listing', dataToObject() );
         };
+        const onUrlBlur = () => {
+            console.log('go', currentUrl.value );
+            currentUrl.value = fixupUrl( currentUrl.value );
+        };
         /**
          * @param {SisterSiteData} sisterSiteData
          */
@@ -549,6 +558,7 @@ module.exports = defineComponent( {
         );
 
         return {
+            currentUrl,
             currentListingType,
             onTypeChange,
             currentTypeStyle,
@@ -560,6 +570,7 @@ module.exports = defineComponent( {
             currentWikipedia,
             onSisterSiteUpdate,
             onListingUpdate,
+            onUrlBlur,
             computedAltDir,
             shouldUpdateTimestamp,
             currentListingName,

@@ -46,7 +46,6 @@ const fixupFormValues = function() {
     if ( latInput && longInput ) {
         fixupLatLon( latInput, longInput, COORD_PRECISION || 6 );
     }
-    fixupUrl();
     return true;
 };
 
@@ -76,14 +75,20 @@ const fixupLatLon = ( latInput, longInput, precision ) => {
     $('#input-long').val( savedLong );
 };
 
-const fixupUrl = () => {
+/**
+ * @param {string} url
+ * @return {string}
+ */
+const fixupUrl = ( url ) => {
     var webRegex = new RegExp('^https?://', 'i');
-    var url = /** @type {string} */(
-        $('#input-url').val()
-    );
     if (!webRegex.test(url) && url !== '') {
-        $('#input-url').val(`http://${url}`);
+        return `https://${url}`;
+    } else {
+        return url;
     }
 };
 
-module.exports = fixupFormValues;
+module.exports = {
+    fixupUrl,
+    fixupFormValues
+};

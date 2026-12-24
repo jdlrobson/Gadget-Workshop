@@ -5,7 +5,6 @@ const validateEmail = require( '../validators/email.js' );
 const validateWikipedia = require( '../validators/wikipedia.js' );
 const validateImage = require( '../validators/image.js' );
 const validateCoords = require( '../validators/coords.js' );
-
 /**
  * @type {Vue.Component}
  */
@@ -169,6 +168,7 @@ module.exports = {
             imageValid.value = validateImage( data.image );
             coordsValid.value = validateCoords( data.lat, data.long );
         };
+
         return {
             customFields,
             onListingUpdate,
